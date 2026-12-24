@@ -10,6 +10,7 @@
 /* VOICE: plain, calm, internal form — short sentences, no jargon
    IDEA: a paper feedback card handed over one question at a time
    PICTURE: the form itself — one white card, one question, big answers
+   COLOUR and TYPE: Ooredoo DS Team — ink on canvas grey, white cards, one red accent; Rubik 400/600
    LAYOUT: one centred column (max 640px), sticky progress bar, Back / Next always in the same place */
 :root{color-scheme:light;--ink:#15171C;--ink2:#3D424C;--label:#636A76;--muted:#9AA0AA;--red:#ED1C24;--redd:#C8141B;--tint:#FDECEC;--canvas:#F4F5F7;--surface:#fff;--border:#E5E7EB;--hover:#EEF0F3;--good:#0B8457;--r:10px}
 *{box-sizing:border-box;min-width:0}
@@ -92,7 +93,7 @@ td{padding:8px 4px;border-bottom:1px solid var(--border)}td.n,th.n{text-align:ri
 {
 /* ====== SETTINGS ======
    Paste your Google Apps Script web app URL here (it ends in /exec). See README.md. */
-const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwtVbtEW3yfztDzVIk-sOa6NXkbNGh0d12pk-dZMOZcPhUJOd4cOkAlPuu6Z-j_3bUlxQ/exec";
+const SCRIPT_URL="";
 /* ====================== */
 
 /* ---- Survey text, as written in "Support Function Survey - Final Document" ---- */
@@ -164,6 +165,7 @@ function render(){
   let h=confirmReset?`<div class="confirm" role="alertdialog" aria-labelledby="cr"><b id="cr">Start over?</b><p class="small" style="margin:4px 0 0">This clears all your answers on this device and takes you back to the start.</p><div class="row"><button class="btn main" id="resetYes" style="margin-left:0">Yes, start over</button><button class="btn" id="resetNo">Cancel</button></div></div>`:"";
   if(st.k==="welcome"){
     h+=`<h1>${esc(TITLE)}</h1>${INTRO.map(p=>`<p class="sub">${esc(p)}</p>`).join("")}
+    ${WHO.test?`<div class="note">Test link: answers sent from this link are saved separately as test answers.</div>`:""}
     ${WHO.responded&&!S.funcs.length?`<div class="note">You've already sent your answers. If you continue and send again, your new answers will replace the ones you sent.</div>`:""}`;
     next.textContent=S.funcs.length?"Continue":"Start";
   }else if(st.k==="funcs"){
@@ -210,7 +212,9 @@ function go(d){S.pos=Math.max(0,S.pos+d);render.moved=true;render()}
 
 async function send(){
   saving=true;saveErr="";render();
-  const body=JSON.stringify({v:3,t:CODE,
+  let sid;try{sid=localStorage.getItem("ssfs-sid-"+CODE)}catch(e){}
+  if(!sid){sid=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);try{localStorage.setItem("ssfs-sid-"+CODE,sid)}catch(e){}}
+  const body=JSON.stringify({v:3,t:CODE,sid,
     functions:S.funcs.map(f=>({function:FUNCS[f],ratings:A(f).r.map(x=>x||""),q10:A(f).q10.trim(),q11:A(f).q11.trim()}))});
   try{
     if(!SCRIPT_URL)throw new Error("not-set");
@@ -271,7 +275,7 @@ async function check(){
   try{
     const r=await fetch(SCRIPT_URL+"?t="+encodeURIComponent(CODE),{signal:ctl.signal});
     const d=await r.json();
-    WHO=d.ok?{status:"ok",name:d.name,division:d.division,department:d.department,responded:!!d.responded}:{status:d.invalid?"invalid":"ok"};
+    WHO=d.ok?{status:"ok",test:!!d.test,name:d.name,division:d.division,department:d.department,responded:!!d.responded}:{status:d.invalid?"invalid":"ok"};
   }catch(e){WHO={status:"ok"}} // can't check right now: let them answer; the code is checked again when they send
   clearTimeout(timer);render();
 }
