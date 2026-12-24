@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Support Functions Survey</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: plain, calm, internal form — short sentences, no jargon
    IDEA: a paper feedback card handed over one question at a time
@@ -16,7 +16,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--canvas);color:var(--ink);font:16px/1.55 Rubik,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-weight:600;line-height:1.15;text-wrap:balance;margin:0 0 10px}
-h1{font-size:clamp(26px,5vw,34px)}h2{font-size:clamp(20px,4vw,24px)}
+h1{font-size:clamp(24px,4.5vw,30px)}h2{font-size:18px;font-weight:700;line-height:1.35}
 p{margin:0 0 12px}.sub{color:var(--ink2)}.small{font-size:14px;color:var(--label)}
 button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -28,10 +28,11 @@ button{font:inherit;cursor:pointer}
 .top{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--border)}
 .top .in{max-width:640px;margin:0 auto;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
 .brand{font-weight:600;font-size:15px;line-height:1.25}.step{font-size:13px;color:var(--label);white-space:nowrap}
-.tr{display:flex;align-items:center;gap:12px}.reset{white-space:nowrap;flex:none;background:none;border:1px solid var(--border);border-radius:8px;padding:6px 12px;min-height:36px;font-size:14px;color:var(--ink)}.reset:hover{background:var(--hover)}.reset[hidden]{display:none}
+.logo{height:32px;width:auto;max-width:140px;object-fit:contain;flex:none}.logo[hidden]{display:none}
+.sub-top{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:36px;margin-bottom:12px}.reset{white-space:nowrap;flex:none;background:none;border:1px solid var(--border);border-radius:8px;padding:6px 12px;min-height:36px;font-size:14px;color:var(--ink)}.reset:hover{background:var(--hover)}.reset[hidden]{display:none}
 .bar{height:4px;background:var(--hover)}.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .3s}
 </style>
-<header class="top"><div class="in"><span class="brand">Support Functions Survey</span><span class="tr"><span class="step" id="step"></span><button class="reset" id="reset" hidden>Start over</button></span></div><div class="bar"><i id="bar"></i></div></header>
+<header class="top"><div class="in"><span class="brand">Support Functions Survey</span><img class="logo" src="logo.png" alt="Ooredoo" onerror="this.hidden=true"></div><div class="bar"><i id="bar"></i></div></header>
 
 <style>
 main{max-width:640px;margin:0 auto;padding:24px 16px 120px}
@@ -68,10 +69,11 @@ textarea:focus{outline:none;border-color:var(--ink)}
 input.in{width:100%;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r);color:var(--ink)}
 input.in:focus{outline:none;border-color:var(--ink)}
 .req{color:var(--redd)}
+.who{font-size:14px;color:var(--ink2);background:var(--canvas);border-radius:8px;padding:10px 12px;margin-top:16px}
 .confirm{border:1px solid var(--red);background:var(--tint);border-radius:var(--r);padding:16px;margin-bottom:16px}
 .confirm .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 </style>
-<main><div class="card" id="view" aria-live="polite"><p>Loading…</p></div></main>
+<main><div class="sub-top"><span class="step" id="step"></span><button class="reset" id="reset" hidden>Start over</button></div><div class="card" id="view" aria-live="polite"><p>Loading…</p></div></main>
 
 <style>
 .nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--border);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
@@ -91,7 +93,7 @@ td{padding:8px 4px;border-bottom:1px solid var(--border)}td.n,th.n{text-align:ri
 {
 /* ====== SETTINGS ======
    Paste your Google Apps Script web app URL here (it ends in /exec). See README.md. */
-const SCRIPT_URL="https://script.google.com/macros/s/AKfycbwsLbXLDiE71QdjNEJ_KkgsqT6Pi11n_Fljql50eBLataYTDR4otSC6gT2cgf8_yzuJEw/exec";
+const SCRIPT_URL="";
 /* ====================== */
 
 /* ---- Survey text, as written in "Support Function Survey - Final Document" ---- */
@@ -125,12 +127,15 @@ const THANKS="Thank you for your time and feedback.";
 /* ------------------------------------------------------------------------------- */
 
 const NQ=QS.length+OPEN.length; // 11
-const KEY="ssfs-final-v1";
+/* Personal link: ?t=<code>. The code is looked up in the Recipients tab of the Sheet. */
+const CODE=((new URLSearchParams(location.search).get("t")||"").trim().match(/^[A-Za-z0-9]{6,32}$/)||[""])[0];
+const KEY="ssfs-v3-"+CODE;
+let WHO={status:CODE?"checking":"invalid"};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=id=>document.getElementById(id);
 const team=i=>FUNCS[i].replace(/\s*\(.*\)\s*$/,"").replace(/,\s*$/,"");
 const fill=(t,i)=>t.replace("{team}",team(i));
-const fresh=()=>({div:"",dept:"",funcs:[],ans:{},pos:0,sid:null,sent:false});
+const fresh=()=>({funcs:[],ans:{},pos:0,sent:false});
 
 let S=fresh(),saving=false,saveErr="",confirmReset=false;
 try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.funcs))S=Object.assign(S,d)}catch(e){}
@@ -138,13 +143,17 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const A=i=>S.ans[i]||(S.ans[i]={r:Array(QS.length).fill(null),q10:"",q11:""});
 
 function steps(){
-  const s=[{k:"welcome"},{k:"about"},{k:"funcs"}];
+  const s=[{k:"welcome"},{k:"funcs"}];
   if(S.funcs.length){
     S.funcs.forEach((f,n)=>{s.push({k:"intro",f,n});QS.forEach((_,q)=>s.push({k:"rate",f,q,n}));s.push({k:"open",f,n})});
     s.push({k:"review"})}
   s.push({k:"done"});return s}
 
 function render(){
+  if(WHO.status==="invalid"||WHO.status==="checking"){
+    $("view").innerHTML=WHO.status==="checking"?`<p>Loading your survey…</p>`:`<h1>${esc(TITLE)}</h1><div class="note">This link isn't valid. Please open the survey using the personal link in your invitation email. If it still doesn't work, contact the survey owner.</div>`;
+    $("step").textContent="";$("reset").hidden=true;$("back").hidden=true;$("next").hidden=true;$("bar").style.width="0";return;
+  }
   const ST=steps();if(S.pos>=ST.length)S.pos=ST.length-1;
   const st=ST[S.pos],v=$("view"),back=$("back"),next=$("next");
   const total=ST.length-2,cur=Math.min(S.pos,total);
@@ -155,13 +164,9 @@ function render(){
   const sec=n=>`2.${n+1} ${esc(FUNCS[S.funcs[n]])}`;
   let h=confirmReset?`<div class="confirm" role="alertdialog" aria-labelledby="cr"><b id="cr">Start over?</b><p class="small" style="margin:4px 0 0">This clears all your answers on this device and takes you back to the start.</p><div class="row"><button class="btn main" id="resetYes" style="margin-left:0">Yes, start over</button><button class="btn" id="resetNo">Cancel</button></div></div>`:"";
   if(st.k==="welcome"){
-    h+=`<h1>${esc(TITLE)}</h1>${INTRO.map(p=>`<p class="sub">${esc(p)}</p>`).join("")}`;
-    next.textContent=S.funcs.length||S.div?"Continue":"Start";
-  }else if(st.k==="about"){
-    h+=`<h2>About you</h2>
-    <label class="f" for="div">Division <span class="req" aria-hidden="true">*</span></label><input class="in" id="div" autocomplete="organization" maxlength="100" value="${esc(S.div)}" required>
-    <label class="f" for="dept">Department <span class="req" aria-hidden="true">*</span></label><input class="in" id="dept" maxlength="100" value="${esc(S.dept)}" required>`;
-    next.disabled=!S.div.trim()||!S.dept.trim();
+    h+=`<h1>${esc(TITLE)}</h1>${INTRO.map(p=>`<p class="sub">${esc(p)}</p>`).join("")}
+    ${WHO.responded&&!S.funcs.length?`<div class="note">You've already sent your answers. If you continue and send again, your new answers will replace the ones you sent.</div>`:""}`;
+    next.textContent=S.funcs.length?"Continue":"Start";
   }else if(st.k==="funcs"){
     h+=`<div class="eyebrow">${esc(S1_TITLE)}</div><p class="sub">${esc(S1_TEXT)}</p><h2>1. ${esc(S1_Q)}</h2>
     <div class="opts" role="group">${FUNCS.map((f,i)=>`<button class="opt" role="checkbox" aria-checked="${S.funcs.includes(i)}" data-func="${i}"><span class="box">✓</span><span class="t">${esc(f)}</span></button>`).join("")}</div>
@@ -189,13 +194,13 @@ function render(){
   }else if(st.k==="review"){
     const miss=S.funcs.some(f=>A(f).r.some(x=>x===null));
     h+=`<h2>Check your answers</h2><p class="sub">Tap “Change” to go back to any part.</p>
-    <ul class="rev"><li><span>Division: <b>${esc(S.div)}</b><br>Department: <b>${esc(S.dept)}</b></span><button class="link" data-jump="about">Change</button></li>
+    <ul class="rev">
     ${S.funcs.map(f=>{const m=A(f).r.filter(x=>x===null).length;return`<li><span>${esc(FUNCS[f])}</span><span>${m?`<span class="miss">${m} left</span>`:`<span class="ok">✓ Done</span>`} <button class="link" data-jump="${f}">Change</button></span></li>`}).join("")}</ul>
     ${miss?`<p class="small">Answer the remaining questions to send.</p>`:""}${saveErr?`<div class="note">${esc(saveErr)}</div>`:""}`;
     next.textContent=saving?"Sending…":"Send my answers";next.disabled=miss||saving;
   }else if(st.k==="done"){
     next.hidden=true;
-    h+=S.funcs.length?`<div class="eyebrow">Sent</div><h1>${esc(THANKS)}</h1><p class="small">To change your answers from this device, use “Update my answers”. Your new answers will replace the ones you sent.</p><button class="btn" id="edit">Update my answers</button>`
+    h+=S.funcs.length?`<div class="eyebrow">Sent</div><h1>${esc(THANKS)}</h1><p class="small">To change your answers, use “Update my answers” or open your link again. Your new answers will replace the ones you sent.</p><button class="btn" id="edit">Update my answers</button>`
       :`<h1>${esc(THANKS)}</h1><p class="sub">The rest of this survey is only for people who have worked with these functions, so there's nothing more to fill in.</p><button class="btn" id="edit">Go back</button>`;
   }
   v.innerHTML=h;save();
@@ -206,8 +211,7 @@ function go(d){S.pos=Math.max(0,S.pos+d);render.moved=true;render()}
 
 async function send(){
   saving=true;saveErr="";render();
-  if(!S.sid)S.sid=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8);
-  const body=JSON.stringify({v:2,sid:S.sid,division:S.div.trim(),department:S.dept.trim(),
+  const body=JSON.stringify({v:3,t:CODE,
     functions:S.funcs.map(f=>({function:FUNCS[f],ratings:A(f).r.map(x=>x||""),q10:A(f).q10.trim(),q11:A(f).q11.trim()}))});
   try{
     if(!SCRIPT_URL)throw new Error("not-set");
@@ -221,14 +225,14 @@ async function send(){
       res={ok:true};
     }
     if(res.closed){saving=false;saveErr="This survey is now closed, so we can't accept new answers.";return render()}
+    if(res.invalid){saving=false;WHO={status:"invalid"};return render()}
     if(!res.ok)throw new Error(res.error||"failed");
     S.sent=true;saving=false;go(1);
   }catch(e){saving=false;saveErr=e.message==="not-set"?"This survey isn't connected yet. Please let the survey owner know.":"We couldn't send your answers just now. Please check your connection and try again. Your answers are still saved on this device.";render()}
 }
 
 function reset(){
-  const keep=S.sent?S.sid:null; // after sending, a fresh set of answers replaces the old one
-  S=fresh();S.sid=keep;S.sent=!!keep;confirmReset=false;saveErr="";
+  S=fresh();confirmReset=false;saveErr="";
   try{localStorage.removeItem(KEY)}catch(e){}
   render.moved=true;render();
 }
@@ -246,15 +250,13 @@ document.addEventListener("click",e=>{
   if(b.dataset.func){const i=+b.dataset.func;S.funcs=S.funcs.includes(i)?S.funcs.filter(x=>x!==i):[...S.funcs,i].sort((a,b)=>a-b);return render()}
   if(b.dataset.rate){A(st.f).r[st.q]=+b.dataset.rate;render();return later()}
   if(b.dataset.jump){const j=b.dataset.jump;
-    if(j==="about")S.pos=ST.findIndex(s=>s.k==="about");
-    else{S.pos=ST.findIndex(s=>s.k==="rate"&&s.f===+j&&A(+j).r[s.q]===null);if(S.pos<0)S.pos=ST.findIndex(s=>s.k==="intro"&&s.f===+j)}
+    S.pos=ST.findIndex(s=>s.k==="rate"&&s.f===+j&&A(+j).r[s.q]===null);if(S.pos<0)S.pos=ST.findIndex(s=>s.k==="intro"&&s.f===+j);
     render.moved=true;render()}
 });
 function grab(st){const a=A(st.f);a.q10=$("q10").value;a.q11=$("q11").value;save()}
 let tm;function later(){clearTimeout(tm);tm=setTimeout(()=>go(1),280)}
 document.addEventListener("input",e=>{
   const st=steps()[S.pos];
-  if(e.target.id==="div"||e.target.id==="dept"){S[e.target.id]=e.target.value;save();$("next").disabled=!S.div.trim()||!S.dept.trim()}
   if(e.target.tagName==="TEXTAREA"&&st.k==="open")grab(st);
 });
 document.addEventListener("keydown",e=>{
@@ -262,7 +264,19 @@ document.addEventListener("keydown",e=>{
   if(!$("next").disabled&&!$("next").hidden){e.preventDefault();$("next").click()}
 });
 
-render();
+/* Check the personal link with the Sheet, then show the survey. */
+async function check(){
+  if(!CODE)return render();
+  if(!SCRIPT_URL){WHO={status:"ok"};return render()}
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),10000);
+  try{
+    const r=await fetch(SCRIPT_URL+"?t="+encodeURIComponent(CODE),{signal:ctl.signal});
+    const d=await r.json();
+    WHO=d.ok?{status:"ok",name:d.name,division:d.division,department:d.department,responded:!!d.responded}:{status:d.invalid?"invalid":"ok"};
+  }catch(e){WHO={status:"ok"}} // can't check right now: let them answer; the code is checked again when they send
+  clearTimeout(timer);render();
+}
+render();check();
 }
 </script>
 </body>
